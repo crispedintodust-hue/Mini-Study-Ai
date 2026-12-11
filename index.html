@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Study">
+<title>Mini Study</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#FFFFFF;
+  --side:#F9F9F9;
+  --line:#E5E5E5;
+  --text:#0D0D0D;
+  --mute:#6E6E6E;
+  --hover:#EFEFEF;
+  --bubble:#F4F4F4;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.65;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+/* Layout */
+.shell{display:flex;height:100vh;height:100dvh}
+.side{width:260px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 14px);z-index:30}
+.new{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:transparent;cursor:pointer;font-size:14px;text-align:left}
+.new:hover{background:var(--hover)}
+.side-label{font-size:12px;color:var(--mute);margin:18px 10px 6px}
+.side-list{flex:1;overflow-y:auto}
+.side-list button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-list button:hover{background:var(--hover)}
+.side-list button[aria-current="true"]{background:var(--hover)}
+.side-empty{font-size:13px;color:var(--mute);padding:8px 10px}
+.side-foot{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:12px;margin-top:10px}
+.model-label{font-size:12px;color:var(--mute);margin-left:4px}
+select{width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-size:13px}
+.link-btn{background:none;border:0;padding:7px 4px;cursor:pointer;font-size:13px;text-align:left}
+.link-btn.quiet{color:var(--mute)}
+.link-btn:disabled{opacity:.5;cursor:default}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.top{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px;min-height:52px}
+.status{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-btn{display:none;background:none;border:0;border-radius:8px;padding:8px 10px;cursor:pointer;font-size:14px}
+.top-btn:hover{background:var(--hover)}
+
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet{max-width:768px;margin:0 auto;padding:8px 20px 28px;min-height:100%}
+
+/* Start screen */
+.intro{padding:14vh 0 0;text-align:center}
+.intro h1{font-size:28px;font-weight:600;margin:0 0 28px;letter-spacing:-.01em}
+.starters{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.starter{border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;cursor:pointer;font-size:14px;line-height:1.4;color:var(--text)}
+.starter:hover{background:var(--hover)}
+.starter span{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+
+/* Messages */
+.turn{padding:10px 0 4px}
+.q{display:flex;justify-content:flex-end;margin:0 0 14px}
+.q span{max-width:80%;background:var(--bubble);padding:10px 16px;border-radius:20px;white-space:pre-wrap;word-wrap:break-word}
+.a{word-wrap:break-word;overflow-wrap:anywhere;padding-bottom:12px}
+.a:empty::after{content:"Thinking…";color:var(--mute)}
+.ln{min-height:1.65em;white-space:pre-wrap}
+.ln:empty::before{content:"\00a0"}
+.work{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+.mark{font-weight:700;margin-top:6px}
+
+/* Composer */
+.composer{padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.composer>*{max-width:768px;margin-left:auto;margin-right:auto}
+.subjects{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 0 10px}
+.subjects::-webkit-scrollbar{display:none}
+.subject{flex:0 0 auto;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+.subject:hover{color:var(--text)}
+.subject[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
+.entry{display:flex;align-items:flex-end;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;outline:none;padding:8px 0;max-height:160px;font-size:16px}
+textarea::placeholder{color:var(--mute)}
+#send{flex-shrink:0;width:34px;height:34px;border-radius:50%;border:0;background:var(--text);color:var(--bg);font-size:17px;cursor:pointer}
+#send:disabled{opacity:.25;cursor:default}
+.fine{font-size:12px;color:var(--mute);margin:8px 0 0;text-align:center}
+
+.scrim{display:none}
+
+/* Phones: sidebar becomes a drawer */
+@media (max-width:820px){
+  .top-btn{display:inline-block}
+  .side{position:fixed;top:0;bottom:0;left:0;width:min(84%,290px);transform:translateX(-104%);transition:transform .25s ease;padding-top:calc(env(safe-area-inset-top,0px) + 14px);border-right:1px solid var(--line)}
+  .side.open{transform:none}
+  .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s;z-index:25}
+  .scrim.show{opacity:1;pointer-events:auto}
+  .sheet{padding:4px 14px 24px}
+  .intro{padding-top:10vh}
+  .starters{grid-template-columns:1fr}
+  .composer{padding-left:10px;padding-right:10px}
+}
+@media (prefers-reduced-motion: reduce){
+  .side,.scrim{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="side" id="side" aria-label="Chats and settings">
+    <button class="new" id="newBtn"><span aria-hidden="true">+</span><span>New chat</span></button>
+    <div class="side-label">Recent</div>
+    <div class="side-list" id="history"></div>
+    <div class="side-foot">
+      <span class="model-label">Model</span>
+      <select id="modelSel" aria-label="AI model">
+        <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B · faster</option>
+        <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B · smarter</option>
+      </select>
+      <button class="link-btn" id="loadBtn">Download model (one time)</button>
+      <button class="link-btn quiet" id="clearBtn">Clear all chats</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <section class="main">
+    <header class="top">
+      <button class="top-btn" id="menuBtn" aria-label="Open menu">Menu</button>
+      <div class="status" id="status">Starting…</div>
+      <button class="top-btn" id="newBtn2" aria-label="New chat">New</button>
+    </header>
+
+    <div class="scroll" id="log"><div class="sheet" id="thread"></div></div>
+
+    <footer class="composer">
+      <nav class="subjects" id="chips" aria-label="Subject"></nav>
+      <form class="entry" id="bar">
+        <textarea id="input" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
+        <button id="send" type="submit" aria-label="Send">↑</button>
+      </form>
+      <p class="fine">Answers are made on this device. Check important work with your teacher.</p>
+    </footer>
+  </section>
+</div>
+
+<script>
+/* ---------- Config ---------- */
+const WEBLLM_SOURCES = [
+  "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm",
+  "https://esm.run/@mlc-ai/web-llm"
+];
+const NO_MODEL = "The model isn't downloaded yet. Open the menu and tap “Download model”. It's a one-time download, then it works offline. Math step-by-step works without it.";
+
+const MODES = {
+  chat:       {label:"Chat",       sys:"You are Mini Study, a friendly tutor for school students. Explain clearly and simply, and give one small example when helpful."},
+  math:       {label:"Math",       sys:"You are a patient maths tutor. Solve the problem step by step, numbering each step and explaining why. End with a line starting 'Answer:'."},
+  science:    {label:"Science",    sys:"You explain Physics, Chemistry and Biology to school students in simple language. Define key terms, then give one everyday example."},
+  grammar:    {label:"Grammar",    sys:"Correct the grammar in the student's text. Show the corrected text first, then list each change with a one-line reason."},
+  vocab:      {label:"Vocabulary", sys:"For the word or phrase given, give: a simple meaning, part of speech, one synonym, and two example sentences."},
+  sentence:   {label:"Sentences",  sys:"Help the student form clear, correct sentences using the words given. Give three sentences and say which is easiest to remember."},
+  writing:    {label:"Writing",    sys:"Help the student improve their writing. Offer a clearer version that keeps their voice, and list up to three tips."},
+  summary:    {label:"Summary",    sys:"Summarise the chapter or text in 5 short bullet points, then list 3 key terms with one-line definitions."},
+  questions:  {label:"Questions",  sys:"From the material given, write 8 important exam-style questions, grouped as Short answer and Long answer. Do not answer them."},
+  flashcards: {label:"Flashcards", sys:"Create 10 flashcards from the material. Put each as 'Q: ...' on one line and 'A: ...' on the next line."},
+  quiz:       {label:"Quiz",       sys:"Create a 5-question multiple choice quiz from the material with options A to D. Put the answer key at the very end under the heading 'Answers'."},
+  revision:   {label:"Revision",   sys:"Write concise revision notes from the material: a title, headings and short bullet points. Keep it under 250 words."}
+};
+
+const STARTERS = [
+  {t:"Explain photosynthesis simply", s:"Science", m:"science", v:"Explain photosynthesis in simple words, with one everyday example."},
+  {t:"Solve (3/4 + 1/6) × 2",         s:"Math",    m:"math",    v:"(3/4 + 1/6) × 2"},
+  {t:"Correct my grammar",            s:"Grammar", m:"grammar", v:"Correct this: He go to school yesterday and see his friend."},
+  {t:"Quiz me on the water cycle",    s:"Quiz",    m:"quiz",    v:"Topic: the water cycle"}
+];
+
+const $ = s => document.querySelector(s);
+const scroller = $("#log"), thread = $("#thread"), input = $("#input"), sendBtn = $("#send");
+const statusEl = $("#status"), side = $("#side"), scrim = $("#scrim"), chipsEl = $("#chips");
+
+/* ---------- Exact arithmetic (fractions) ---------- */
+const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
+class Fr {
+  constructor(n, d = 1) {
+    if (d === 0) throw new Error("division by zero");
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(n, d) || 1;
+    this.n = n / g; this.d = d / g;
+  }
+  add(o) { return new Fr(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return new Fr(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { return new Fr(this.n * o.n, this.d * o.d); }
+  div(o) { return new Fr(this.n * o.d, this.d * o.n); }
+  toString() { return this.d === 1 ? `${this.n}` : `${this.n}/${this.d}`; }
+}
+const fmt = v => v.d === 1 ? `${v.n}` : `${v.toString()} (≈ ${Number((v.n / v.d).toFixed(6))})`;
+
+function parseDec(str) {
+  const neg = str.startsWith("-");
+  const [w, f = ""] = str.replace(/^[+-]/, "").split(".");
+  const v = new Fr(Number((w || "0") + f), 10 ** f.length);
+  return neg ? new Fr(0).sub(v) : v;
+}
+
+/* Recursive-descent evaluator that records each operation as a step. */
+function evaluate(src) {
+  const s = src.replace(/\s+/g, "");
+  const toks = s.match(/\d+(\.\d+)?|[()+\-*/]/g) || [];
+  if (!toks.length || toks.join("") !== s) throw new Error("use numbers, + − × ÷ and brackets only");
+  const steps = [];
+  let i = 0;
+  const peek = () => toks[i];
+  const next = () => toks[i++];
+  const SYM = {"+": "+", "-": "−", "*": "×", "/": "÷"};
+  const op = (l, sym, r) => {
+    const v = sym === "+" ? l.add(r) : sym === "-" ? l.sub(r) : sym === "*" ? l.mul(r) : l.div(r);
+    steps.push(`${l} ${SYM[sym]} ${r} = ${v}`);
+    return v;
+  };
+  function expr() { let l = term(); while (peek() === "+" || peek() === "-") { const sym = next(); l = op(l, sym, term()); } return l; }
+  function term() { let l = factor(); while (peek() === "*" || peek() === "/") { const sym = next(); l = op(l, sym, factor()); } return l; }
+  function factor() {
+    const t = next();
+    if (t === undefined) throw new Error("the sum is unfinished");
+    if (t === "-") return new Fr(0).sub(factor());
+    if (t === "(") { const v = expr(); if (next() !== ")") throw new Error("a bracket is missing"); return v; }
+    if (/^\d/.test(t)) { const [w, f = ""] = t.split("."); return new Fr(Number(w + f), 10 ** f.length); }
+    throw new Error(`unexpected "${t}"`);
+  }
+  const value = expr();
+  if (i < toks.length) throw new Error(`unexpected "${toks[i]}"`);
+  return { value, steps };
+}
+
+/* Solves a·x + b = c, showing each step. Returns null if the form isn't matched. */
+function solveLinear(s) {
+  const m = s.match(/^([+-]?\d*\.?\d*)x([+-]\d*\.?\d+)?=([+-]?\d*\.?\d+)$/);
+  if (!m) return null;
+  const ca = m[1];
+  const a = (ca === "" || ca === "+") ? new Fr(1) : ca === "-" ? new Fr(-1) : parseDec(ca);
+  if (a.n === 0) throw new Error("the number in front of x is zero");
+  const b = m[2] ? parseDec(m[2]) : new Fr(0);
+  const c = parseDec(m[3]);
+  const cb = c.sub(b);
+  const x = cb.div(a);
+  const aStr = a.toString() === "1" ? "" : a.toString() === "-1" ? "-" : a.toString();
+  const bAbs = new Fr(Math.abs(b.n), b.d);
+  const sb = b.n < 0 ? `− ${bAbs}` : `+ ${bAbs}`;
+  const check = a.mul(x).add(b).toString() === c.toString();
+  const lines = [
+    `Start: ${aStr}x ${sb} = ${c}`,
+    `Step 1: ${b.n < 0 ? "Add" : "Subtract"} ${bAbs} ${b.n < 0 ? "to" : "from"} both sides → ${aStr}x = ${cb}`,
+    `Step 2: Divide both sides by ${a} → x = ${fmt(x)}`
+  ];
+  if (check) lines.push(`Check: ${aStr}(${x}) ${sb} = ${c} ✓`);
+  lines.push(`Answer: x = ${fmt(x)}`);
+  return lines.join("\n");
+}
+
+/* Returns a worked answer for maths it can solve exactly, or null to hand over to the model. */
+function solveLocal(raw) {
+  const s = raw.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "").replace(/=$/, "");
+  try {
+    if (s.includes("x")) return solveLinear(s);
+    if (!/^[\d.+\-*/()]+$/.test(s)) return null;
+    const { value, steps } = evaluate(s);
+    return [...steps.map((t, k) => `Step ${k + 1}: ${t}`), `Answer: ${fmt(value)}`].join("\n");
+  } catch (e) {
+    return `I couldn't solve that: ${e.message}.`;
+  }
+}
+
+/* ---------- State ---------- */
+const KEY = "mss.v1";
+let chats = [];
+try { chats = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { chats = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(chats.slice(0, 40))); } catch (e) {} };
+const newChat = (tool = "chat") => ({ id: Date.now().toString(36), tool, msgs: [] });
+let cur = newChat();
+let engine = null, loading = false, busy = false;
+
+/* ---------- Rendering ---------- */
+function setStatus(t) { statusEl.textContent = t; }
+function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
+function placeholder() { return cur.tool === "math" ? "e.g. (3/4 + 1/6) × 2 or 2x + 3 = 7" : "Ask anything"; }
+function grow() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
+
+/* Working lines are monospace; the answer line is bold. */
+function renderAnswer(el, text) {
+  el.textContent = "";
+  text.split("\n").forEach(line => {
+    const d = document.createElement("div");
+    d.className = "ln";
+    if (/^Answer:/.test(line)) d.classList.add("mark");
+    else if (/^(Start|Step \d+|Check):/.test(line)) d.classList.add("work");
+    d.textContent = line;
+    el.appendChild(d);
+  });
+}
+function startTurn(question) {
+  const t = document.createElement("article");
+  t.className = "turn";
+  const q = document.createElement("div");
+  q.className = "q";
+  const span = document.createElement("span");
+  span.textContent = question;
+  q.appendChild(span);
+  t.appendChild(q);
+  thread.appendChild(t);
+  scrollDown();
+  return t;
+}
+function answerEl(turn) {
+  const a = document.createElement("div");
+  a.className = "a";
+  turn.appendChild(a);
+  return a;
+}
+function notify(question, text) {
+  renderAnswer(answerEl(startTurn(question)), text);
+  scrollDown();
+}
+function renderIntro() {
+  const wrap = document.createElement("div");
+  wrap.className = "intro";
+  const h = document.createElement("h1");
+  h.textContent = "What can I help with?";
+  const grid = document.createElement("div");
+  grid.className = "starters";
+  wrap.append(h, grid);
+  STARTERS.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "starter";
+    b.textContent = s.t;
+    const sm = document.createElement("span");
+    sm.textContent = s.s;
+    b.appendChild(sm);
+    b.onclick = () => { cur.tool = s.m; renderChips(); input.value = s.v; grow(); input.focus(); };
+    grid.appendChild(b);
+  });
+  thread.appendChild(wrap);
+}
+function renderTurns() {
+  thread.innerHTML = "";
+  if (!cur.msgs.length) { renderIntro(); return; }
+  for (let i = 0; i < cur.msgs.length; i++) {
+    const m = cur.msgs[i];
+    if (m.role !== "user") continue;
+    const a = answerEl(startTurn(m.content));
+    const next = cur.msgs[i + 1];
+    if (next && next.role === "assistant") { renderAnswer(a, next.content); i++; }
+    else renderAnswer(a, "No answer was saved for this question.");
+  }
+  scrollDown();
+}
+function renderChips() {
+  chipsEl.innerHTML = "";
+  for (const k in MODES) {
+    const b = document.createElement("button");
+    b.className = "subject";
+    b.setAttribute("aria-pressed", cur.tool === k ? "true" : "false");
+    b.textContent = MODES[k].label;
+    b.onclick = () => { cur.tool = k; renderChips(); input.placeholder = placeholder(); };
+    chipsEl.appendChild(b);
+  }
+}
+function renderHistory() {
+  const h = $("#history");
+  h.innerHTML = "";
+  if (!chats.length) {
+    const e = document.createElement("div");
+    e.className = "side-empty";
+    e.textContent = "No chats yet.";
+    h.appendChild(e);
+    return;
+  }
+  chats.forEach(c => {
+    const first = c.msgs.find(m => m.role === "user");
+    const b = document.createElement("button");
+    b.textContent = first ? first.content.slice(0, 48) : "New chat";
+    b.setAttribute("aria-current", c === cur ? "true" : "false");
+    b.onclick = () => { cur = c; renderChips(); renderTurns(); renderHistory(); toggle(false); };
+    h.appendChild(b);
+  });
+}
+function toggle(open) {
+  side.classList.toggle("open", open);
+  scrim.classList.toggle("show", open);
+}
+function newThread() {
+  cur = newChat(cur.tool);
+  renderChips(); renderTurns(); renderHistory();
+  input.placeholder = placeholder();
+  toggle(false);
+}
+
+/* ---------- Model ---------- */
+async function importLibrary() {
+  let lastErr;
+  for (const url of WEBLLM_SOURCES) {
+    try { return await import(url); } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
+async function loadModel() {
+  if (engine || loading) return;
+  const btn = $("#loadBtn");
+  loading = true;
+  btn.disabled = true;
+  const fail = (msg, detail) => {
+    setStatus("Model not downloaded");
+    btn.textContent = "Try again";
+    btn.disabled = false;
+    loading = false;
+    notify("Download the model", msg + (detail ? "\n\nDetails: " + detail : ""));
+  };
+  try {
+    if (location.protocol === "file:") return fail("Open the app from its https:// address (GitHub Pages), not from a downloaded file.");
+    if (!navigator.gpu) return fail("This browser doesn't support WebGPU. On iPhone you need iOS 26 or later and Safari. On Android, use Chrome 121 or later.");
+    setStatus("Checking GPU…");
+    const adapter = await navigator.gpu.requestAdapter();
+    if (!adapter) return fail("WebGPU is present but no GPU was found. Try Safari on iOS 26 or later, or Chrome on Android or desktop.");
+    setStatus("Loading library…");
+    const webllm = await importLibrary();
+    setStatus("Downloading model…");
+    engine = await webllm.CreateMLCEngine($("#modelSel").value, {
+      initProgressCallback: p => setStatus(String(p.text || "Downloading…").slice(0, 60))
+    });
+    setStatus("Model ready · works offline");
+    btn.textContent = "Model downloaded";
+    loading = false;
+  } catch (e) {
+    fail("The download was blocked or failed. Check your connection, then try again.", (e && e.message) || String(e));
+  }
+}
+
+async function generate(out) {
+  const hist = cur.msgs.slice(-9).map(({ role, content }) => ({ role, content }));
+  const messages = [{ role: "system", content: MODES[cur.tool].sys + " Keep the answer under 250 words." }, ...hist];
+  const stream = await engine.chat.completions.create({ messages, stream: true, temperature: 0.5, max_tokens: 500 });
+  let full = "";
+  for await (const chunk of stream) {
+    full += chunk.choices[0]?.delta?.content || "";
+    renderAnswer(out, full);
+    scrollDown();
+  }
+  return full.trim() || "No answer. Try asking in fewer words.";
+}
+
+/* ---------- Send ---------- */
+async function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  input.value = ""; grow();
+  if (!chats.includes(cur)) chats.unshift(cur);
+  const intro = thread.querySelector(".intro");
+  if (intro) intro.remove();
+  cur.msgs.push({ role: "user", content: text });
+  const out = answerEl(startTurn(text));
+  busy = true; sendBtn.disabled = true;
+  let answer;
+  try {
+    answer = cur.tool === "math" ? solveLocal(text) : null;
+    if (answer === null) answer = engine ? await generate(out) : NO_MODEL;
+  } catch (e) {
+    answer = "Sorry, something went wrong: " + e.message;
+  } finally {
+    busy = false; sendBtn.disabled = false;
+  }
+  renderAnswer(out, answer);
+  cur.msgs.push({ role: "assistant", content: answer });
+  save(); renderHistory(); scrollDown();
+}
+
+/* ---------- Events ---------- */
+$("#bar").addEventListener("submit", e => { e.preventDefault(); send(); });
+input.addEventListener("input", grow);
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); send(); }
+});
+$("#menuBtn").onclick = () => toggle(true);
+scrim.onclick = () => toggle(false);
+$("#newBtn").onclick = newThread;
+$("#newBtn2").onclick = newThread;
+$("#loadBtn").onclick = loadModel;
+
+let armed = false;
+$("#clearBtn").onclick = () => {
+  const b = $("#clearBtn");
+  if (!armed) {
+    armed = true; b.textContent = "Tap again to clear all";
+    setTimeout(() => { armed = false; b.textContent = "Clear all chats"; }, 3000);
+    return;
+  }
+  armed = false; b.textContent = "Clear all chats";
+  chats = []; save(); cur = newChat(cur.tool);
+  renderChips(); renderHistory(); renderTurns();
+};
+
+/* ---------- Boot ---------- */
+renderChips(); renderHistory(); renderTurns(); input.placeholder = placeholder();
+setStatus(navigator.gpu ? "Model not downloaded · math works offline" : "No WebGPU here · math works offline");
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
